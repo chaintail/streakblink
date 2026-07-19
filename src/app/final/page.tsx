@@ -1,7 +1,16 @@
 import Link from "next/link";
 import BlinkClient from "../blink/BlinkClient";
-import { getLedger, shortWallet } from "@/lib/chain";
+import { FINAL_CLUSTER, getLedger, shortWallet } from "@/lib/chain";
 import { AWAY, HOME, MatchState, fetchMatchState } from "@/lib/livematch";
+
+// This is a server component, so reading MAINNET_RPC_URL here (no
+// NEXT_PUBLIC_ prefix needed) and passing it down as a prop is how the
+// client-side wallet adapter in BlinkClient learns which cluster to submit
+// the signed transaction to.
+const FINAL_RPC =
+  FINAL_CLUSTER === "mainnet"
+    ? (process.env.MAINNET_RPC_URL ?? "https://api.mainnet-beta.solana.com")
+    : undefined;
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -61,7 +70,7 @@ export default async function FinalPage() {
         </h1>
         <p className="text-sm text-slate-400">
           Spain vs Argentina — 2026 World Cup Final. This market runs on the
-          real match: picks are devnet transactions, resolution comes from the
+          real match: picks are {FINAL_CLUSTER} transactions, resolution comes from the
           live TxLINE scores feed. If the feed can&apos;t attribute a goal, the
           market voids — no fake wins. The 90-second demo game on the home page
           is separate and stays deterministic.
@@ -104,7 +113,7 @@ export default async function FinalPage() {
 
       <section className="space-y-3">
         <h2 className="text-xl font-bold text-white">Tap the live Blink</h2>
-        <BlinkClient actionPath="/api/actions/final" />
+        <BlinkClient actionPath="/api/actions/final" rpcUrl={FINAL_RPC} />
       </section>
 
       <section className="space-y-3">
@@ -148,7 +157,7 @@ export default async function FinalPage() {
           </div>
         )}
         <p className="text-xs text-slate-500">
-          Every row is a signed devnet transaction against the public board —
+          Every row is a signed {FINAL_CLUSTER} transaction against the public board —
           same reconstruction as the main leaderboard, separate memo namespace
           (v2, <code>m:&quot;wcfinal&quot;</code>).
         </p>

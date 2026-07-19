@@ -25,6 +25,23 @@ export function getConnection(): Connection {
   );
 }
 
+// Which cluster the LIVE World Cup Final market (memo v2, m:"wcfinal") runs
+// on. Everything else (the v1 demo game) always stays on devnet via
+// getConnection() above. Defaults to devnet — set FINAL_CLUSTER=mainnet to
+// move the Final market to Solana mainnet.
+export const FINAL_CLUSTER =
+  process.env.FINAL_CLUSTER === "mainnet" ? "mainnet" : "devnet";
+
+export function getFinalConnection(): Connection {
+  if (FINAL_CLUSTER === "mainnet") {
+    return new Connection(
+      process.env.MAINNET_RPC_URL ?? "https://api.mainnet-beta.solana.com",
+      "confirmed"
+    );
+  }
+  return getConnection();
+}
+
 export type Prediction = {
   wallet: string;
   qid: number;
@@ -108,10 +125,14 @@ function parseMemo(memo: string | null): {
 // qid namespace: qid = LIVE_QID_BASE + goal ordinal.
 const LIVE_QID_BASE = 2_000_000_000;
 
-async function buildLedger(): Promise<Ledger> {
-  const conn = getConnection();
-  const sigs = await conn.getSignaturesForAddress(BOARD, { limit: 1000 });
+type BoardScan = { predictions: Prediction[]; livePicks: LivePick[] };
 
+// Parses one getSignaturesForAddress(BOARD) result into v1 predictions and
+// v2/wcfinal live picks. Shared by the devnet scan and (when FINAL_CLUSTER
+// is mainnet) the extra mainnet scan below.
+function scanBoard(
+  sigs: Awaited<ReturnType<Connection["getSignaturesForAddress"]>>
+): BoardScan {
   const predictions: Prediction[] = [];
   const livePicks: LivePick[] = [];
   for (const s of sigs) {
@@ -145,6 +166,30 @@ async function buildLedger(): Promise<Ledger> {
       blockTime: s.blockTime,
     });
   }
+  return { predictions, livePicks };
+}
+
+async function buildLedger(): Promise<Ledger> {
+  const conn = getConnection();
+  const isMainnetFinal = FINAL_CLUSTER === "mainnet";
+
+  // v1 (demo game) always comes from the devnet scan. v2/wcfinal live picks
+  // come from devnet unless the Final market has moved to mainnet, in which
+  // case they come exclusively from the mainnet scan instead.
+  const [devnetScan, mainnetScan] = await Promise.all([
+    conn.getSignaturesForAddress(BOARD, { limit: 1000 }).then(scanBoard),
+    isMainnetFinal
+      ? getFinalConnection()
+          .getSignaturesForAddress(BOARD, { limit: 1000 })
+          .then(scanBoard)
+      : Promise.resolve<BoardScan | null>(null),
+  ]);
+
+  const predictions = devnetScan.predictions;
+  const livePicks = isMainnetFinal && mainnetScan
+    ? mainnetScan.livePicks
+    : devnetScan.livePicks;
+
   livePicks.sort((a, b) => a.blockTime - b.blockTime);
   const seenLive = new Set<string>();
   const dedupedLive = livePicks.filter((p) => {
