@@ -17,6 +17,7 @@ export const LIVE_QID_BASE = 2_000_000_000; // qid = base + goal ordinal
 type ScoreRecord = {
   Action?: string;
   GameState?: string;
+  StatusId?: number;
   Ts?: number;
   Seq?: number;
   StartTime?: number;
@@ -124,6 +125,7 @@ async function buildMatchState(): Promise<MatchState> {
   const kickoff = records.find((r) => r.StartTime)?.StartTime ?? 1784487600000;
   const gameState =
     [...records].reverse().find((r) => r.GameState)?.GameState ?? "unknown";
+  const statusId = [...records].reverse().find((r) => r.StatusId != null)?.StatusId;
 
   const goals: Goal[] = [];
   let h = 0;
@@ -155,13 +157,20 @@ async function buildMatchState(): Promise<MatchState> {
   }
 
   const gs = gameState.toLowerCase();
-  const status: MatchState["status"] = /finish|ended|full_?time|ft|final/.test(gs)
+  let status: MatchState["status"] = /finish|ended|full_?time|ft|final/.test(gs)
     ? "finished"
     : /progress|running|live|half|period|play|1st|2nd|break/.test(gs)
       ? "live"
       : /sched|pre|not_?started/.test(gs)
         ? "pre"
         : "unknown";
+
+  // Verified live at kickoff (2026-07-19): this feed's GameState field stays
+  // "scheduled" for the whole match and never reflects live play. StatusId
+  // is the dialect's real live signal (1 = pre-kickoff, 2 = in play,
+  // confirmed by the real 1→2 transition at the actual kickoff whistle).
+  // Corroborate only — never downgrades an explicit GameState read.
+  if (status === "pre" && statusId === 2) status = "live";
 
   return {
     status,

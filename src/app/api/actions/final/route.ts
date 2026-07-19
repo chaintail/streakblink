@@ -80,7 +80,7 @@ export async function GET(req: Request) {
         title: `🏆 StreakBlink LIVE — who scores the ${ORDINal(n)} goal of the Final?`,
         description:
           `REAL MATCH, REAL DATA: Spain vs Argentina, 2026 World Cup Final — ` +
-          `score ${state.score.esp}–${state.score.arg} (${state.status === "pre" ? "kickoff 3:00 PM ET" : state.gameState}). ` +
+          `score ${state.score.esp}–${state.score.arg} (${state.status === "pre" ? "kickoff 3:00 PM ET" : "in progress"}). ` +
           `Resolved by the live TxLINE scores feed (free tier, ~60s publication delay).${oddsLine} ` +
           `Your pick is a real Solana devnet transaction; if the feed can't attribute the goal, the market voids — no fake wins.`,
         label: "Predict",

@@ -80,7 +80,9 @@ export default async function FinalPage() {
             <div className="text-xs text-slate-500 uppercase tracking-wide">
               {state.status === "pre"
                 ? "kickoff 3:00 PM ET"
-                : state.gameState}
+                : state.status === "finished"
+                  ? "full time"
+                  : "in progress"}
             </div>
             <div className="text-2xl text-slate-300 mt-1">–</div>
             <div className="text-xs text-slate-500 mt-1">
