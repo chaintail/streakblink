@@ -229,6 +229,17 @@ async function buildMatchState(): Promise<MatchState> {
   // GameState "finished" read.
   if (status === "pre" && statusId != null && statusId >= 2) status = "live";
 
+  // Verified live at full-time (2026-07-19 ~18:07 ET): the real match-end
+  // signal is Action "game_finalised" with StatusId 100 -- carries the
+  // official post-match PlayerStats box score, the most authoritative
+  // record this feed emits. GameState never said "finished" even here
+  // (still "scheduled"), so this can only be caught by scanning for the
+  // Action itself. Observed, not guessed -- same standard as every other
+  // fix tonight.
+  if (records.some((r) => (r.Action ?? "").toLowerCase() === "game_finalised")) {
+    status = "finished";
+  }
+
   return {
     status,
     gameState,
