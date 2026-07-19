@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BOARD, FINAL_CLUSTER } from "@/lib/chain";
 import Icon from "./Icon";
 
@@ -28,6 +29,12 @@ export default function SiteFooter() {
             Source
             <Icon name="arrowUpRight" size={13} />
           </a>
+          <Link
+            href="/feedback"
+            className="flex items-center gap-1.5 text-mute transition-colors hover:text-volt"
+          >
+            TxLINE feedback
+          </Link>
         </div>
       </div>
     </footer>
