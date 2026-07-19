@@ -1,19 +1,12 @@
 import { ImageResponse } from "next/og";
+import { FINAL_CLUSTER } from "@/lib/chain";
 import { AWAY, HOME, MatchState, fetchMatchState } from "@/lib/livematch";
 
 export const dynamic = "force-dynamic";
 
-// NOTE: the task brief for this route assumed a `FINAL_CLUSTER` export on
-// @/lib/chain (mirroring the "MAINNET PICKS"/"DEVNET PICKS" badge in
-// src/app/api/icon/route.tsx). No such export exists in this codebase —
-// icon/route.tsx's finalIcon() hardcodes the string "DEVNET PICKS" directly,
-// and that matches actual behavior: the live Final market's on-chain
-// transactions go through getConnection() in @/lib/chain, which resolves to
-// devnet by default (see chain.ts). So this route reuses that same literal,
-// matching the one real convention that exists rather than inventing a new
-// abstraction. If/when the Final market moves to mainnet for real, this
-// string (and icon/route.tsx's) needs updating together.
-const CLUSTER_BADGE = "DEVNET PICKS";
+// Honesty badge: never hardcode a cluster label — mirror icon/route.tsx's
+// finalIcon(), which reads the live FINAL_CLUSTER env-derived value.
+const CLUSTER_BADGE = `${FINAL_CLUSTER.toUpperCase()} PICKS`;
 
 const ORDINAL = (n: number) =>
   n === 1 ? "1st" : n === 2 ? "2nd" : n === 3 ? "3rd" : `${n}th`;
