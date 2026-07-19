@@ -3,14 +3,12 @@ import BlinkClient from "../blink/BlinkClient";
 import { FINAL_CLUSTER, getLedger, shortWallet } from "@/lib/chain";
 import { AWAY, HOME, MatchState, fetchMatchState } from "@/lib/livematch";
 
-// This is a server component, so reading MAINNET_RPC_URL here (no
-// NEXT_PUBLIC_ prefix needed) and passing it down as a prop is how the
-// client-side wallet adapter in BlinkClient learns which cluster to submit
-// the signed transaction to.
-const FINAL_RPC =
-  FINAL_CLUSTER === "mainnet"
-    ? (process.env.MAINNET_RPC_URL ?? "https://api.mainnet-beta.solana.com")
-    : undefined;
+// MAINNET_RPC_URL may carry a paid provider's API key (e.g. Helius) --
+// never pass that raw URL to the client-rendered BlinkClient, or the key
+// leaks into the browser bundle/network tab. The browser instead talks to
+// our own same-origin /api/rpc proxy, which relays to the real endpoint
+// with the key attached server-side only.
+const FINAL_RPC = FINAL_CLUSTER === "mainnet" ? "/api/rpc" : undefined;
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
