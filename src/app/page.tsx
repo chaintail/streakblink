@@ -111,6 +111,12 @@ export default function Home() {
         >
           📡 Live TxLINE feed
         </Link>
+        <Link
+          href="/final"
+          className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black px-6 py-3 font-semibold transition"
+        >
+          🏆 THE FINAL — LIVE
+        </Link>
         <a
           href="https://github.com/chaintail/streakblink"
           target="_blank"

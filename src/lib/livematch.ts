@@ -1,0 +1,180 @@
+// LIVE World Cup Final match state — real TxLINE scores feed (free tier,
+// ~60s publication delay), fixture 18257739 Spain v Argentina.
+//
+// The goal-record dialect isn't observable pre-match on the free tier, so
+// parsing is deliberately defensive, in order of trust:
+//   1. explicit score fields found anywhere in the record (score progression
+//      is the ground truth: home increment = Spain goal, away = Argentina),
+//   2. Action names matching /goal/ with a team hint in Data,
+//   3. anything else goal-shaped resolves as UNK → that market VOIDS
+//      (voided picks are ignored, never counted as wins or losses).
+const BASE = "https://txline.txodds.com";
+export const FINAL_FIXTURE_ID = 18257739;
+export const HOME = { code: "ESP", name: "Spain", participantId: 3021 };
+export const AWAY = { code: "ARG", name: "Argentina", participantId: 1489 };
+export const LIVE_QID_BASE = 2_000_000_000; // qid = base + goal ordinal
+
+type ScoreRecord = {
+  Action?: string;
+  GameState?: string;
+  Ts?: number;
+  Seq?: number;
+  StartTime?: number;
+  Data?: Record<string, unknown>;
+  Stats?: Record<string, unknown>;
+};
+
+export type Goal = {
+  n: number; // ordinal, 1-based
+  team: "ESP" | "ARG" | "UNK";
+  ts: number; // feed publication ms
+};
+
+export type MatchState = {
+  status: "pre" | "live" | "finished" | "unknown";
+  gameState: string;
+  kickoff: number;
+  score: { esp: number; arg: number };
+  goals: Goal[];
+  nextGoalN: number;
+  recordCount: number;
+  fetchedAt: number;
+};
+
+let jwtCache: { token: string; at: number } | null = null;
+async function guestJwt(): Promise<string> {
+  if (jwtCache && Date.now() - jwtCache.at < 10 * 60_000) return jwtCache.token;
+  const res = await fetch(`${BASE}/auth/guest/start`, {
+    method: "POST",
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`guest auth ${res.status}`);
+  const { token } = await res.json();
+  jwtCache = { token, at: Date.now() };
+  return token;
+}
+
+// pull a home/away score pair out of arbitrary record fields, if present
+function extractScore(rec: ScoreRecord): { h: number; a: number } | null {
+  for (const bag of [rec.Data, rec.Stats, rec as Record<string, unknown>]) {
+    if (!bag || typeof bag !== "object") continue;
+    const b = bag as Record<string, unknown>;
+    for (const [hk, ak] of [
+      ["HomeScore", "AwayScore"],
+      ["Score1", "Score2"],
+      ["home", "away"],
+      ["Home", "Away"],
+    ]) {
+      if (typeof b[hk] === "number" && typeof b[ak] === "number")
+        return { h: b[hk] as number, a: b[ak] as number };
+    }
+    if (typeof b["Score"] === "string") {
+      const m = /^(\d+)\s*[-:]\s*(\d+)$/.exec(b["Score"] as string);
+      if (m) return { h: Number(m[1]), a: Number(m[2]) };
+    }
+  }
+  return null;
+}
+
+function teamHint(rec: ScoreRecord): "ESP" | "ARG" | null {
+  const bags = [rec.Data, rec.Stats, rec as Record<string, unknown>];
+  for (const bag of bags) {
+    if (!bag || typeof bag !== "object") continue;
+    const b = bag as Record<string, unknown>;
+    for (const key of ["ParticipantId", "TeamId", "ScorerTeamId"]) {
+      if (b[key] === HOME.participantId) return "ESP";
+      if (b[key] === AWAY.participantId) return "ARG";
+    }
+    for (const key of ["Team", "Side"]) {
+      const v = typeof b[key] === "string" ? (b[key] as string).toLowerCase() : "";
+      if (v === "home" || v === "1" || v === "part1") return "ESP";
+      if (v === "away" || v === "2" || v === "part2") return "ARG";
+    }
+  }
+  return null;
+}
+
+let cache: { at: number; data: MatchState } | null = null;
+let inflight: Promise<MatchState> | null = null;
+
+export async function fetchMatchState(): Promise<MatchState> {
+  if (cache && Date.now() - cache.at < 20_000) return cache.data;
+  if (inflight) return inflight;
+  inflight = buildMatchState()
+    .then((d) => {
+      cache = { at: Date.now(), data: d };
+      return d;
+    })
+    .finally(() => (inflight = null));
+  return inflight;
+}
+
+async function buildMatchState(): Promise<MatchState> {
+  const apiToken = process.env.TXLINE_API_TOKEN;
+  if (!apiToken) throw new Error("TXLINE_API_TOKEN not configured");
+  const jwt = await guestJwt();
+  const res = await fetch(`${BASE}/api/scores/snapshot/${FINAL_FIXTURE_ID}`, {
+    headers: { Authorization: `Bearer ${jwt}`, "X-Api-Token": apiToken },
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`scores snapshot ${res.status}`);
+  const records = (await res.json()) as ScoreRecord[];
+  records.sort((a, b) => (a.Seq ?? 0) - (b.Seq ?? 0));
+
+  const kickoff = records.find((r) => r.StartTime)?.StartTime ?? 1784487600000;
+  const gameState =
+    [...records].reverse().find((r) => r.GameState)?.GameState ?? "unknown";
+
+  const goals: Goal[] = [];
+  let h = 0;
+  let a = 0;
+  for (const rec of records) {
+    const action = (rec.Action ?? "").toLowerCase();
+    const ts = rec.Ts ?? Date.now();
+    const cancelled = /cancel|disallow|no_goal|var_no/.test(action);
+
+    // trust explicit score progression first
+    const sc = extractScore(rec);
+    if (sc && (sc.h > h || sc.a > a)) {
+      while (h < sc.h) {
+        h++;
+        goals.push({ n: goals.length + 1, team: "ESP", ts });
+      }
+      while (a < sc.a) {
+        a++;
+        goals.push({ n: goals.length + 1, team: "ARG", ts });
+      }
+      continue;
+    }
+    if (/(^|_)goal/.test(action) && !cancelled) {
+      const hint = teamHint(rec);
+      if (hint === "ESP") h++;
+      if (hint === "ARG") a++;
+      goals.push({ n: goals.length + 1, team: hint ?? "UNK", ts });
+    }
+  }
+
+  const gs = gameState.toLowerCase();
+  const status: MatchState["status"] = /finish|ended|full_?time|ft|final/.test(gs)
+    ? "finished"
+    : /progress|running|live|half|period|play|1st|2nd|break/.test(gs)
+      ? "live"
+      : /sched|pre|not_?started/.test(gs)
+        ? "pre"
+        : "unknown";
+
+  return {
+    status,
+    gameState,
+    kickoff,
+    score: { esp: h, arg: a },
+    goals,
+    nextGoalN: goals.length + 1,
+    recordCount: records.length,
+    fetchedAt: Date.now(),
+  };
+}
+
+export function liveQid(goalN: number): number {
+  return LIVE_QID_BASE + goalN;
+}

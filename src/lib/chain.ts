@@ -43,10 +43,19 @@ export type LedgerEntry = {
   lastPick?: { qid: number; pick: string; correct?: boolean };
 };
 
+export type LivePick = {
+  wallet: string;
+  goalN: number;
+  pick: string; // "ESP" | "ARG"
+  signature: string;
+  blockTime: number;
+};
+
 export type Ledger = {
   fetchedAt: number;
   predictions: Prediction[];
   entries: LedgerEntry[];
+  livePicks: LivePick[];
 };
 
 let cache: { at: number; data: Ledger } | null = null;
@@ -76,6 +85,7 @@ function parseMemo(memo: string | null): {
   qid: number;
   pick: string;
   w: string;
+  m?: string;
 } | null {
   if (!memo) return null;
   const text = memo.replace(/^\[\d+\]\s*/, "");
@@ -94,15 +104,32 @@ function parseMemo(memo: string | null): {
   return null;
 }
 
+// Live World Cup Final picks (memo v2, m:"wcfinal") live in a separate
+// qid namespace: qid = LIVE_QID_BASE + goal ordinal.
+const LIVE_QID_BASE = 2_000_000_000;
+
 async function buildLedger(): Promise<Ledger> {
   const conn = getConnection();
   const sigs = await conn.getSignaturesForAddress(BOARD, { limit: 1000 });
 
   const predictions: Prediction[] = [];
+  const livePicks: LivePick[] = [];
   for (const s of sigs) {
     if (s.err || s.blockTime == null) continue;
     const payload = parseMemo(s.memo);
     if (!payload) continue;
+    if (payload.m === "wcfinal" && payload.qid > LIVE_QID_BASE) {
+      // earliest pick per wallet+goal wins; validity vs. the real goal time
+      // is decided at display time against the live scores feed
+      livePicks.push({
+        wallet: payload.w,
+        goalN: payload.qid - LIVE_QID_BASE,
+        pick: payload.pick,
+        signature: s.signature,
+        blockTime: s.blockTime,
+      });
+      continue;
+    }
     // A prediction only counts if it landed inside its round's open window.
     const round = roundFor(payload.qid);
     if (
@@ -118,6 +145,14 @@ async function buildLedger(): Promise<Ledger> {
       blockTime: s.blockTime,
     });
   }
+  livePicks.sort((a, b) => a.blockTime - b.blockTime);
+  const seenLive = new Set<string>();
+  const dedupedLive = livePicks.filter((p) => {
+    const k = `${p.wallet}:${p.goalN}`;
+    if (seenLive.has(k)) return false;
+    seenLive.add(k);
+    return true;
+  });
 
   // Earliest prediction per (wallet, qid) wins; later ones are ignored.
   const byWalletQid = new Map<string, Prediction>();
@@ -168,7 +203,12 @@ async function buildLedger(): Promise<Ledger> {
     (a, b) => b.current - a.current || b.best - a.best || b.wins - a.wins
   );
 
-  return { fetchedAt: now, predictions: [...byWalletQid.values()], entries };
+  return {
+    fetchedAt: now,
+    predictions: [...byWalletQid.values()],
+    entries,
+    livePicks: dedupedLive,
+  };
 }
 
 export function shortWallet(w: string): string {

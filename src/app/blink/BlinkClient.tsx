@@ -37,7 +37,11 @@ function BlinkSurface({ actionUrl }: { actionUrl: string }) {
   );
 }
 
-export default function BlinkClient() {
+export default function BlinkClient({
+  actionPath = "/api/actions/predict",
+}: {
+  actionPath?: string;
+}) {
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
   const wallets = useMemo(() => [], []);
@@ -51,7 +55,7 @@ export default function BlinkClient() {
             <div className="flex justify-end">
               <WalletMultiButton />
             </div>
-            <BlinkSurface actionUrl={`${origin}/api/actions/predict`} />
+            <BlinkSurface actionUrl={`${origin}${actionPath}`} />
           </div>
         </WalletModalProvider>
       </WalletProvider>
