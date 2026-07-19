@@ -1,5 +1,5 @@
 import { ACTIONS_CORS_HEADERS, NextActionPostRequest } from "@solana/actions";
-import { getConnection, shortWallet } from "@/lib/chain";
+import { FINAL_CLUSTER, getFinalConnection, shortWallet } from "@/lib/chain";
 import { AWAY, HOME } from "@/lib/livematch";
 
 export async function OPTIONS() {
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   let confirmed = false;
   if (signature) {
     try {
-      const status = await getConnection().getSignatureStatuses([signature], {
+      const status = await getFinalConnection().getSignatureStatuses([signature], {
         searchTransactionHistory: true,
       });
       confirmed = status.value[0] != null && status.value[0].err == null;
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
       `${account ? shortWallet(account) + " picked" : "You picked"} ${teamName} ` +
       `to score goal #${goalN} of the World Cup Final. ` +
       (confirmed
-        ? `Devnet tx ${signature.slice(0, 8)}… confirmed. `
+        ? `${FINAL_CLUSTER === "mainnet" ? "Mainnet" : "Devnet"} tx ${signature.slice(0, 8)}… confirmed. `
         : signature
           ? `Tx ${signature.slice(0, 8)}… submitted. `
           : "") +

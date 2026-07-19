@@ -12,7 +12,7 @@ import {
   Transaction,
   TransactionInstruction,
 } from "@solana/web3.js";
-import { BOARD, MEMO_APP_TAG, getConnection } from "@/lib/chain";
+import { BOARD, FINAL_CLUSTER, MEMO_APP_TAG, getFinalConnection } from "@/lib/chain";
 import {
   AWAY,
   HOME,
@@ -82,7 +82,7 @@ export async function GET(req: Request) {
           `REAL MATCH, REAL DATA: Spain vs Argentina, 2026 World Cup Final — ` +
           `score ${state.score.esp}–${state.score.arg} (${state.status === "pre" ? "kickoff 3:00 PM ET" : "in progress"}). ` +
           `Resolved by the live TxLINE scores feed (free tier, ~60s publication delay).${oddsLine} ` +
-          `Your pick is a real Solana devnet transaction; if the feed can't attribute the goal, the market voids — no fake wins.`,
+          `Your pick is a real Solana ${FINAL_CLUSTER} transaction; if the feed can't attribute the goal, the market voids — no fake wins.`,
         label: "Predict",
         links: {
           actions: [
@@ -151,7 +151,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const conn = getConnection();
+  const conn = getFinalConnection();
   const { blockhash } = await conn.getLatestBlockhash();
   const tx = new Transaction({ feePayer: account, recentBlockhash: blockhash }).add(
     SystemProgram.transfer({ fromPubkey: account, toPubkey: BOARD, lamports: 0 }),

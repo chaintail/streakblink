@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { FINAL_CLUSTER } from "@/lib/chain";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ function finalIcon() {
             display: "flex",
           }}
         >
-          ESP vs ARG · LIVE TxLINE DATA · DEVNET PICKS
+          ESP vs ARG · LIVE TxLINE DATA · {FINAL_CLUSTER.toUpperCase()} PICKS
         </div>
       </div>
     ),

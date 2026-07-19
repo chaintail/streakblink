@@ -1,4 +1,3 @@
-import Link from "next/link";
 import BlinkClient from "./BlinkClient";
 
 export const metadata = {
@@ -9,22 +8,26 @@ export const metadata = {
 
 export default function BlinkPage() {
   return (
-    <main className="mx-auto max-w-xl px-6 py-12 space-y-6">
-      <div className="space-y-2">
-        <Link href="/" className="text-sm text-indigo-400 hover:text-indigo-300">
-          ← StreakBlink
-        </Link>
-        <h1 className="text-3xl font-extrabold text-white">The Blink, live</h1>
-        <p className="text-sm text-slate-400">
+    <main className="rise mx-auto w-full max-w-xl space-y-6 px-5 pb-20 pt-10 sm:pt-14">
+      <div className="space-y-3">
+        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-volt">
+          The distribution mechanic
+        </p>
+        <h1 className="text-4xl font-black uppercase tracking-tight text-chalk sm:text-5xl">
+          One tap,
+          <br />
+          in the feed
+        </h1>
+        <p className="text-sm leading-relaxed text-mute">
           This is Dialect&apos;s official Blinks renderer — the same component
           an X feed unfurl or wallet uses — pointed at our live devnet action
           endpoint. Connect any Solana wallet (devnet) and play for real.
         </p>
       </div>
       <BlinkClient />
-      <p className="text-xs text-slate-500">
-        Endpoint: <code>/api/actions/predict</code> · Solana devnet · synthetic
-        fixture, labeled honestly. New round every 90 seconds.
+      <p className="font-mono text-[11px] leading-relaxed text-faint">
+        Endpoint: /api/actions/predict · Solana devnet · synthetic fixture,
+        labeled honestly. New round every 90 seconds.
       </p>
     </main>
   );
