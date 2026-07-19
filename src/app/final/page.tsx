@@ -10,6 +10,19 @@ export const metadata = {
   title: "StreakBlink — LIVE World Cup Final",
   description:
     "Predict the next goal of the real 2026 World Cup Final via a Solana Blink — resolved by the live TxLINE feed.",
+  openGraph: {
+    title: "StreakBlink — LIVE World Cup Final",
+    description:
+      "Predict the next goal of the real 2026 World Cup Final via a Solana Blink — resolved by the live TxLINE feed (~60s publication delay).",
+    images: ["/api/og/final"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "StreakBlink — LIVE World Cup Final",
+    description:
+      "Predict the next goal of the real 2026 World Cup Final via a Solana Blink — resolved by the live TxLINE feed (~60s publication delay).",
+    images: ["/api/og/final"],
+  },
 };
 
 function pickStatus(

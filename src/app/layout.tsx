@@ -12,7 +12,18 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Required for URL-based metadata fields (e.g. openGraph.images) that use a
+// relative path to resolve to a fully-qualified absolute URL in the actual
+// <meta> tags — social crawlers (Twitter/X, etc.) need an absolute image
+// URL, and Next.js throws a build error on a relative path here without
+// this set. Falls back to the Vercel-provided preview/deploy URL so preview
+// deployments still get correct absolute OG URLs.
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://streakblink.vercel.app");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "StreakBlink — next-event streaks via Solana Blinks",
   description:
     "Predict the next match event straight from your social feed. Tap a Blink, sign on devnet, grow your on-chain streak. World Cup hackathon demo on a synthetic TxLINE-shaped fixture.",
