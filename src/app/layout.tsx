@@ -24,11 +24,25 @@ const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ??
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://streakblink.vercel.app");
 
+const HOME_TITLE = "StreakBlink — next-event streaks via Solana Blinks";
+const HOME_DESCRIPTION =
+  "Predict the next match event straight from your social feed. Tap a Blink, sign on devnet, grow your on-chain streak. World Cup hackathon demo on a synthetic TxLINE-shaped fixture.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "StreakBlink — next-event streaks via Solana Blinks",
-  description:
-    "Predict the next match event straight from your social feed. Tap a Blink, sign on devnet, grow your on-chain streak. World Cup hackathon demo on a synthetic TxLINE-shaped fixture.",
+  title: HOME_TITLE,
+  description: HOME_DESCRIPTION,
+  openGraph: {
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    images: ["/og/home.png"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    images: ["/og/home.png"],
+  },
 };
 
 export const viewport: Viewport = {
