@@ -91,6 +91,11 @@ function teamHint(rec: ScoreRecord): "ESP" | "ARG" | null {
       if (v === "home" || v === "1" || v === "part1") return "ESP";
       if (v === "away" || v === "2" || v === "part2") return "ARG";
     }
+    // Verified live at goal #1 (2026-07-19 ~17:26 ET): the real "goal"
+    // Action carries a numeric top-level "Participant" field (1 = home,
+    // 2 = away) -- a third, distinct convention from ParticipantId/Team.
+    if (b["Participant"] === 1) return "ESP";
+    if (b["Participant"] === 2) return "ARG";
   }
   return null;
 }
