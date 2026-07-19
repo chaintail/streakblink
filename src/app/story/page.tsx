@@ -260,6 +260,21 @@ export default function StoryPage() {
           />
         </div>
 
+        {/* real user artifact */}
+        <div className="overflow-hidden rounded-2xl border border-white/10 bg-raise">
+          <img
+            src="/story/liam-pick-real.png"
+            alt="A screenshot of the live picks table on /final, showing a real wallet's real Spain pick on the mainnet goal market, status open."
+            className="w-full object-cover"
+          />
+          <p className="border-t border-white/10 px-6 py-3 text-xs leading-relaxed text-faint">
+            Not a staged screenshot — the project owner tapped this pick live
+            from his own phone wallet during the match, real mainnet
+            transaction, and it&apos;s reconstructed on this page the same
+            way every other row is: straight from chain history.
+          </p>
+        </div>
+
         {/* current state */}
         <div className="rounded-2xl border border-white/10 bg-raise p-6">
           <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-mute">
