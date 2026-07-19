@@ -12,6 +12,16 @@ const ALLOWED_METHODS = new Set([
   "getMinimumBalanceForRentExemption",
   "getAccountInfo",
   "getFeeForMessage",
+  // Added live 2026-07-19 ~17:15 ET: real mobile-wallet "Signing failed"
+  // reports on /final -- these are the other read-only calls a
+  // wallet-adapter confirm/connect flow commonly makes (blockheight-based
+  // confirm strategy, cluster/version checks on connect). All read-only,
+  // additive, zero risk to allowlist.
+  "getBlockHeight",
+  "getEpochInfo",
+  "getVersion",
+  "getGenesisHash",
+  "getSlot",
 ]);
 
 export async function POST(req: Request) {
