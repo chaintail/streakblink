@@ -8,6 +8,8 @@ Built for the Superteam Earn × TxODDS World Cup hackathon —
 **Consumer and Fan Experiences** track.
 
 **Live demo:** https://streakblink.vercel.app
+**The Blink, rendered live (Dialect SDK):** https://streakblink.vercel.app/blink
+**Live TxLINE ingestion:** https://streakblink.vercel.app/live
 **Blink (open in dial.to, devnet):** https://dial.to/?action=solana-action:https%3A%2F%2Fstreakblink.vercel.app%2Fapi%2Factions%2Fpredict&cluster=devnet
 
 ## The idea
@@ -35,13 +37,17 @@ recruits the next fan.
 |-----|--------|
 | Prediction transactions | **Real** — signed SPL-memo transactions on Solana devnet |
 | Streak ledger / leaderboard | **Real** — derived 100% from devnet chain history (no database) |
-| Match events + prices | **Replayed** — a recorded, TxLINE-shaped synthetic fixture on a compressed 90s loop, labeled as such in every UI surface |
-| Feed unfurl | Demoed via the dial.to Blink inspector (devnet) — the same endpoint an X/wallet unfurl consumes |
+| Match events + prices (game loop) | **Replayed** — a recorded, TxLINE-shaped synthetic fixture on a compressed 90s loop, labeled as such in every UI surface |
+| Live TxLINE ingestion | **Real** — [`/live`](https://streakblink.vercel.app/live) ingests the actual TxLINE free-tier feed (guest JWT + api-token auth, consensus demargined 1X2, ~60s publication delay) through the same normalization seam |
+| Feed unfurl | Rendered by Dialect's official Blinks SDK at [`/blink`](https://streakblink.vercel.app/blink) — the same component an X/wallet unfurl uses |
 
-No TxODDS credentials are used. The live TxLINE stream plugs in at exactly one
-seam — `src/lib/fixture.ts` (`LIVE_FEED_SEAM`) — where a thin adapter
-normalizes feed updates into `FixtureEvent`s. Replay engine, Blink handlers,
-resolution, and streaks are all downstream of that type and don't change.
+Live TxLINE access is verified via the free tier (`src/lib/txline.ts`; token
+lives in env, never in the repo). The prediction game intentionally runs on
+the deterministic recorded fixture so rounds are reproducible for judging —
+the live stream plugs in at exactly one seam (`src/lib/fixture.ts`,
+`LIVE_FEED_SEAM`) where a thin adapter normalizes updates into
+`FixtureEvent`s. Replay engine, Blink handlers, resolution, and streaks are
+all downstream of that type and don't change.
 
 ## How it works
 

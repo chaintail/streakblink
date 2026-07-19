@@ -105,6 +105,12 @@ export default function Home() {
         >
           🏆 Streak leaderboard
         </Link>
+        <Link
+          href="/live"
+          className="rounded-xl border border-emerald-400/40 hover:border-emerald-400/70 text-emerald-300 px-6 py-3 font-semibold transition"
+        >
+          📡 Live TxLINE feed
+        </Link>
         <a
           href="https://github.com/chaintail/streakblink"
           target="_blank"
