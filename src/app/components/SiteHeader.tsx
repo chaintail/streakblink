@@ -7,6 +7,7 @@ import Icon from "./Icon";
 const LINKS = [
   { href: "/", label: "Now" },
   { href: "/final", label: "The Final" },
+  { href: "/story", label: "Story" },
   { href: "/live", label: "Odds" },
   { href: "/leaderboard", label: "Board" },
   { href: "/blink", label: "Blink" },
