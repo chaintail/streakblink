@@ -130,6 +130,10 @@ export default async function FinalPage() {
         <h2 className="font-mono text-[11px] uppercase tracking-[0.28em] text-mute">
           Live picks, on-chain
         </h2>
+        <p className="text-xs text-faint">
+          Your pick is confirmed the moment your wallet shows it — this table
+          can take up to 30s to catch up.
+        </p>
         {livePicks.length === 0 ? (
           <p className="rounded-2xl border border-white/10 bg-raise p-5 text-sm text-mute">
             No live picks on-chain yet — be first.
