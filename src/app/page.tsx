@@ -1,65 +1,119 @@
-import Image from "next/image";
+import Link from "next/link";
+import LiveQuestion from "./components/LiveQuestion";
+import { FIXTURE } from "@/lib/fixture";
+import { BOARD } from "@/lib/chain";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="mx-auto max-w-4xl px-6 py-14 space-y-14">
+      {/* Hero */}
+      <section className="space-y-5">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+          <span className="rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30 px-3 py-1">
+            {FIXTURE.label}
+          </span>
+          <span className="rounded-full bg-purple-500/15 text-purple-300 border border-purple-400/30 px-3 py-1">
+            Solana devnet
+          </span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        <h1 className="text-5xl font-extrabold tracking-tight text-white">
+          🔥⚡ StreakBlink
+        </h1>
+        <p className="text-xl text-slate-300 leading-relaxed">
+          Predict the next match event —{" "}
+          <span className="text-white font-semibold">
+            without leaving your social feed
+          </span>
+          . Tap a Blink, sign a devnet transaction, and your streak lives
+          on-chain. No app. No install. The feed is the venue.
+        </p>
+        <p className="text-sm text-slate-400">
+          {FIXTURE.title} · a new question every 90 seconds: next goal team,
+          next card, over/under the next stat update.
+        </p>
+      </section>
+
+      {/* Live round */}
+      <section className="space-y-3">
+        <h2 className="text-2xl font-bold text-white">Live right now</h2>
+        <LiveQuestion />
+      </section>
+
+      {/* How it works */}
+      <section className="space-y-4">
+        <h2 className="text-2xl font-bold text-white">How it works</h2>
+        <ol className="grid gap-4 sm:grid-cols-3">
+          {[
+            {
+              n: "1",
+              t: "Tap in the feed",
+              d: "The Blink unfurls wherever links unfurl. Pick France, Brazil, over or under — one tap.",
+            },
+            {
+              n: "2",
+              t: "Sign on devnet",
+              d: "Your pick is a real Solana transaction: an SPL memo referencing the public board account. That IS the database.",
+            },
+            {
+              n: "3",
+              t: "Streak grows",
+              d: "The fixture resolves the round. Call it right and 🔥 ticks up — share your streak card straight back into the feed.",
+            },
+          ].map((s) => (
+            <li
+              key={s.n}
+              className="rounded-2xl border border-white/10 bg-white/5 p-5"
+            >
+              <div className="text-indigo-400 font-black text-2xl">{s.n}</div>
+              <div className="text-white font-semibold mt-1">{s.t}</div>
+              <p className="text-sm text-slate-400 mt-2">{s.d}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* Honesty / architecture */}
+      <section className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-3">
+        <h2 className="text-xl font-bold text-white">
+          What&apos;s real, what&apos;s replayed
+        </h2>
+        <ul className="text-sm text-slate-300 space-y-2 list-disc pl-5">
+          <li>
+            <span className="text-white font-medium">Real:</span> every
+            prediction is a signed Solana devnet transaction; streaks and the
+            leaderboard are reconstructed purely from chain history against
+            board account{" "}
+            <code className="text-indigo-300 break-all">{BOARD.toBase58()}</code>
+            . There is no database.
+          </li>
+          <li>
+            <span className="text-white font-medium">Replayed:</span> match
+            events come from a recorded, TxLINE-shaped synthetic fixture on a
+            compressed 90-second loop — no TxODDS credentials are used in this
+            demo. A live TxLINE stream plugs in at one seam
+            (<code className="text-indigo-300">src/lib/fixture.ts</code>) and
+            nothing downstream changes.
+          </li>
+        </ul>
+      </section>
+
+      {/* Links */}
+      <section className="flex flex-wrap gap-4">
+        <Link
+          href="/leaderboard"
+          className="rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white px-6 py-3 font-semibold transition"
+        >
+          🏆 Streak leaderboard
+        </Link>
+        <a
+          href="https://github.com/chaintail/streakblink"
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-xl border border-white/20 hover:border-white/40 text-white px-6 py-3 font-semibold transition"
+        >
+          Source on GitHub
+        </a>
+      </section>
+    </main>
   );
 }

@@ -1,0 +1,178 @@
+import { Connection, PublicKey } from "@solana/web3.js";
+import {
+  BLOCKTIME_GRACE_SEC,
+  currentQid,
+  isResolved,
+  nowSec,
+  roundFor,
+} from "./replay";
+
+// The "board" — a devnet account every prediction transaction references
+// (via a 0-lamport transfer). That single shared reference makes the entire
+// prediction history discoverable with one getSignaturesForAddress call, so
+// the streak ledger and leaderboard are reconstructed purely from devnet
+// chain state. There is no database.
+export const BOARD = new PublicKey(
+  "8YzZqWg17wxHHHMsHA3zevqVdVbmYMGNEyoxuHHVJKeP"
+);
+
+export const MEMO_APP_TAG = "streakblink";
+
+export function getConnection(): Connection {
+  return new Connection(
+    process.env.RPC_URL ?? "https://api.devnet.solana.com",
+    "confirmed"
+  );
+}
+
+export type Prediction = {
+  wallet: string;
+  qid: number;
+  pick: string;
+  signature: string;
+  blockTime: number;
+};
+
+export type LedgerEntry = {
+  wallet: string;
+  current: number;
+  best: number;
+  wins: number;
+  losses: number;
+  open: number; // predictions not yet resolved
+  lastPick?: { qid: number; pick: string; correct?: boolean };
+};
+
+export type Ledger = {
+  fetchedAt: number;
+  predictions: Prediction[];
+  entries: LedgerEntry[];
+};
+
+let cache: { at: number; data: Ledger } | null = null;
+let inflight: Promise<Ledger> | null = null;
+const TTL_MS = 30_000;
+
+export async function getLedger(): Promise<Ledger> {
+  if (cache && Date.now() - cache.at < TTL_MS) return cache.data;
+  if (inflight) return inflight;
+  inflight = buildLedger()
+    .then((data) => {
+      cache = { at: Date.now(), data };
+      return data;
+    })
+    .finally(() => {
+      inflight = null;
+    });
+  return inflight;
+}
+
+// The entire ledger is reconstructed from ONE RPC call:
+// getSignaturesForAddress returns, for every transaction touching the board,
+// the signature, blockTime, error status AND the SPL-memo text. The memo
+// carries {qid, pick, w(allet)}, so no per-transaction fetches are needed.
+// The memo arrives as "[len] <text>" — strip the length prefix.
+function parseMemo(memo: string | null): {
+  qid: number;
+  pick: string;
+  w: string;
+} | null {
+  if (!memo) return null;
+  const text = memo.replace(/^\[\d+\]\s*/, "");
+  try {
+    const p = JSON.parse(text);
+    if (
+      p.app === MEMO_APP_TAG &&
+      typeof p.qid === "number" &&
+      typeof p.pick === "string" &&
+      typeof p.w === "string"
+    )
+      return p;
+  } catch {
+    /* not ours */
+  }
+  return null;
+}
+
+async function buildLedger(): Promise<Ledger> {
+  const conn = getConnection();
+  const sigs = await conn.getSignaturesForAddress(BOARD, { limit: 1000 });
+
+  const predictions: Prediction[] = [];
+  for (const s of sigs) {
+    if (s.err || s.blockTime == null) continue;
+    const payload = parseMemo(s.memo);
+    if (!payload) continue;
+    // A prediction only counts if it landed inside its round's open window.
+    const round = roundFor(payload.qid);
+    if (
+      s.blockTime < round.startsAt ||
+      s.blockTime > round.locksAt + BLOCKTIME_GRACE_SEC
+    )
+      continue;
+    predictions.push({
+      wallet: payload.w,
+      qid: payload.qid,
+      pick: payload.pick,
+      signature: s.signature,
+      blockTime: s.blockTime,
+    });
+  }
+
+  // Earliest prediction per (wallet, qid) wins; later ones are ignored.
+  const byWalletQid = new Map<string, Prediction>();
+  predictions.sort((a, b) => a.blockTime - b.blockTime);
+  for (const p of predictions) {
+    const key = `${p.wallet}:${p.qid}`;
+    if (!byWalletQid.has(key)) byWalletQid.set(key, p);
+  }
+
+  const byWallet = new Map<string, Prediction[]>();
+  for (const p of byWalletQid.values()) {
+    const list = byWallet.get(p.wallet) ?? [];
+    list.push(p);
+    byWallet.set(p.wallet, list);
+  }
+
+  const now = nowSec();
+  const entries: LedgerEntry[] = [];
+  for (const [wallet, list] of byWallet) {
+    list.sort((a, b) => a.qid - b.qid);
+    let current = 0;
+    let best = 0;
+    let wins = 0;
+    let losses = 0;
+    let open = 0;
+    let lastPick: LedgerEntry["lastPick"];
+    for (const p of list) {
+      if (!isResolved(p.qid, now)) {
+        open++;
+        lastPick = { qid: p.qid, pick: p.pick };
+        continue;
+      }
+      const correct = roundFor(p.qid).outcome === p.pick;
+      if (correct) {
+        wins++;
+        current++;
+        best = Math.max(best, current);
+      } else {
+        losses++;
+        current = 0;
+      }
+      lastPick = { qid: p.qid, pick: p.pick, correct };
+    }
+    entries.push({ wallet, current, best, wins, losses, open, lastPick });
+  }
+
+  entries.sort(
+    (a, b) => b.current - a.current || b.best - a.best || b.wins - a.wins
+  );
+
+  return { fetchedAt: now, predictions: [...byWalletQid.values()], entries };
+}
+
+export function shortWallet(w: string): string {
+  return `${w.slice(0, 4)}…${w.slice(-4)}`;
+}
+
+export { currentQid };
