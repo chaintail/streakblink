@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import BlinkClient from "../blink/BlinkClient";
 import { FINAL_CLUSTER, getLedger, shortWallet } from "@/lib/chain";
 import { AWAY, HOME, MatchState, fetchMatchState } from "@/lib/livematch";
@@ -7,8 +8,17 @@ import { AWAY, HOME, MatchState, fetchMatchState } from "@/lib/livematch";
 // never pass that raw URL to the client-rendered BlinkClient, or the key
 // leaks into the browser bundle/network tab. The browser instead talks to
 // our own same-origin /api/rpc proxy, which relays to the real endpoint
-// with the key attached server-side only.
-const FINAL_RPC = FINAL_CLUSTER === "mainnet" ? "/api/rpc" : undefined;
+// with the key attached server-side only. @solana/web3.js's Connection
+// constructor requires an ABSOLUTE URL (throws "Endpoint URL must start
+// with http: or https:" on a bare path) -- must derive the real origin,
+// not just pass "/api/rpc" as a relative string.
+async function finalRpc(): Promise<string | undefined> {
+  if (FINAL_CLUSTER !== "mainnet") return undefined;
+  const h = await headers();
+  const host = h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  return `${proto}://${host}/api/rpc`;
+}
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -39,6 +49,7 @@ function pickStatus(
 }
 
 export default async function FinalPage() {
+  const rpcUrl = await finalRpc();
   let state: MatchState | null = null;
   try {
     state = await fetchMatchState();
@@ -111,7 +122,7 @@ export default async function FinalPage() {
 
       <section className="space-y-3">
         <h2 className="text-xl font-bold text-white">Tap the live Blink</h2>
-        <BlinkClient actionPath="/api/actions/final" rpcUrl={FINAL_RPC} />
+        <BlinkClient actionPath="/api/actions/final" rpcUrl={rpcUrl} />
       </section>
 
       <section className="space-y-3">
