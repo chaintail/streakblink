@@ -21,6 +21,7 @@ type ScoreRecord = {
   Ts?: number;
   Seq?: number;
   StartTime?: number;
+  Id?: number;
   Data?: Record<string, unknown>;
   Stats?: Record<string, unknown>;
 };
@@ -132,13 +133,27 @@ async function buildMatchState(): Promise<MatchState> {
     [...records].reverse().find((r) => r.GameState)?.GameState ?? "unknown";
   const statusId = [...records].reverse().find((r) => r.StatusId != null)?.StatusId;
 
+  // Verified live at goal #1 (2026-07-19 ~17:29 ET): a VAR-reviewed goal
+  // that's overturned isn't marked by a cancel/disallow keyword on the
+  // GOAL record itself -- the feed instead emits a SEPARATE later record,
+  // Action "action_discarded", whose "Id" matches the original goal
+  // record's "Id". A same-record keyword scan (the `cancelled` check
+  // below) can never catch this; it requires cross-record Id tracking.
+  const discardedIds = new Set(
+    records
+      .filter((r) => /discard/.test((r.Action ?? "").toLowerCase()) && r.Id != null)
+      .map((r) => r.Id)
+  );
+
   const goals: Goal[] = [];
   let h = 0;
   let a = 0;
   for (const rec of records) {
     const action = (rec.Action ?? "").toLowerCase();
     const ts = rec.Ts ?? Date.now();
-    const cancelled = /cancel|disallow|no_goal|var_no/.test(action);
+    const cancelled =
+      /cancel|disallow|no_goal|var_no/.test(action) ||
+      (rec.Id != null && discardedIds.has(rec.Id));
 
     // trust explicit score progression first
     const sc = extractScore(rec);
