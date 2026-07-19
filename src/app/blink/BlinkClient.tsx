@@ -28,8 +28,10 @@ function BlinkSurface({
 
   if (isLoading || !blink) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-8 text-slate-400 animate-pulse">
-        Loading the Blink…
+      <div className="animate-pulse rounded-2xl border border-white/10 bg-raise p-8">
+        <div className="h-4 w-40 rounded bg-white/10" />
+        <div className="mt-4 h-24 rounded-xl bg-white/10" />
+        <div className="mt-4 h-10 rounded-lg bg-white/10" />
       </div>
     );
   }
@@ -65,7 +67,7 @@ export default function BlinkClient({
       <WalletProvider wallets={wallets} autoConnect>
         <WalletModalProvider>
           <div className="space-y-4">
-            <div className="flex justify-end">
+            <div className="flex justify-end [&_button]:!rounded-xl">
               <WalletMultiButton />
             </div>
             <BlinkSurface actionUrl={`${origin}${actionPath}`} rpc={rpc} />
