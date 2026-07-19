@@ -116,16 +116,45 @@ export async function fetchMatchState(): Promise<MatchState> {
   return inflight;
 }
 
+// Verified live (2026-07-19, second goal window): the free-tier snapshot
+// endpoint served visibly DIFFERENT record sets to near-simultaneous
+// requests -- almost certainly different backend nodes at different lag,
+// causing the public market to flap between states depending on which
+// node answered a given request. A single fetch is not trustworthy on its
+// own. Fetch several times in parallel and take the UNION of every record
+// seen (deduped) -- since goal/discard detection only ever ADDS
+// information as more records are seen (an Id present in fewer of the N
+// fetches is still counted if present in even one), this is monotonic
+// in the information that matters without needing any persistent store.
+async function fetchSnapshotRecords(
+  jwt: string,
+  apiToken: string
+): Promise<ScoreRecord[]> {
+  const url = `${BASE}/api/scores/snapshot/${FINAL_FIXTURE_ID}`;
+  const headers = { Authorization: `Bearer ${jwt}`, "X-Api-Token": apiToken };
+  const attempts = await Promise.allSettled(
+    [0, 1, 2].map(() => fetch(url, { headers, cache: "no-store" }))
+  );
+  const merged = new Map<string, ScoreRecord>();
+  let anyOk = false;
+  for (const attempt of attempts) {
+    if (attempt.status !== "fulfilled" || !attempt.value.ok) continue;
+    anyOk = true;
+    const records = (await attempt.value.json()) as ScoreRecord[];
+    for (const r of records) {
+      const key = `${r.Id ?? ""}:${r.Seq ?? ""}:${r.Action ?? ""}:${r.Ts ?? ""}`;
+      merged.set(key, r);
+    }
+  }
+  if (!anyOk) throw new Error("scores snapshot: all fetch attempts failed");
+  return [...merged.values()];
+}
+
 async function buildMatchState(): Promise<MatchState> {
   const apiToken = process.env.TXLINE_API_TOKEN;
   if (!apiToken) throw new Error("TXLINE_API_TOKEN not configured");
   const jwt = await guestJwt();
-  const res = await fetch(`${BASE}/api/scores/snapshot/${FINAL_FIXTURE_ID}`, {
-    headers: { Authorization: `Bearer ${jwt}`, "X-Api-Token": apiToken },
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error(`scores snapshot ${res.status}`);
-  const records = (await res.json()) as ScoreRecord[];
+  const records = await fetchSnapshotRecords(jwt, apiToken);
   records.sort((a, b) => (a.Seq ?? 0) - (b.Seq ?? 0));
 
   const kickoff = records.find((r) => r.StartTime)?.StartTime ?? 1784487600000;

@@ -103,6 +103,12 @@ export default async function FinalPage() {
           attribute a goal, the market voids — no fake wins. The 90-second
           demo game on the home page is separate and stays deterministic.
         </p>
+        <p className="max-w-xl text-xs text-faint">
+          If the Final goes to a penalty shootout: goal-N markets do not
+          extend to shootout kicks — the last goal-N market from
+          normal/extra time stays open with no further resolution, and no
+          new market opens for penalties.
+        </p>
       </div>
 
       {state ? (
