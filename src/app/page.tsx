@@ -118,7 +118,7 @@ export default function Home() {
           🏆 THE FINAL — LIVE
         </Link>
         <a
-          href="https://github.com/chaintail/streakblink"
+          href="https://github.com/0xPulsePlay/streakblink"
           target="_blank"
           rel="noreferrer"
           className="rounded-xl border border-white/20 hover:border-white/40 text-white px-6 py-3 font-semibold transition"
