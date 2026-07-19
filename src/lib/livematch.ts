@@ -172,10 +172,13 @@ async function buildMatchState(): Promise<MatchState> {
 
   // Verified live at kickoff (2026-07-19): this feed's GameState field stays
   // "scheduled" for the whole match and never reflects live play. StatusId
-  // is the dialect's real live signal (1 = pre-kickoff, 2 = in play,
-  // confirmed by the real 1→2 transition at the actual kickoff whistle).
-  // Corroborate only — never downgrades an explicit GameState read.
-  if (status === "pre" && statusId === 2) status = "live";
+  // is the dialect's real signal instead: 1 = pre-kickoff (confirmed by the
+  // real 1→2 transition at the actual kickoff whistle), 2 = in play,
+  // 3 = halftime (confirmed by Clock.Running=false at Clock.Seconds=2700,
+  // i.e. exactly 45:00 — the real first-half whistle). Treat any StatusId
+  // >= 2 as match-started; corroborate only, never downgrades an explicit
+  // GameState "finished" read.
+  if (status === "pre" && statusId != null && statusId >= 2) status = "live";
 
   return {
     status,
