@@ -148,7 +148,12 @@ async function buildMatchState(): Promise<MatchState> {
       }
       continue;
     }
-    if (/(^|_)goal/.test(action) && !cancelled) {
+    // Verified live at kickoff: "goal_kick" is a routine goalkeeper restart
+    // in this feed's Action vocabulary, not a scored goal — a bare /goal/
+    // match false-positives on it dozens of times a match. Exclude it (and
+    // any goal_kick_* variant) explicitly; the real scoring Action string
+    // is unobserved pre-match, so stay permissive otherwise.
+    if (/(^|_)goal(?!_kick)/.test(action) && !cancelled) {
       const hint = teamHint(rec);
       if (hint === "ESP") h++;
       if (hint === "ARG") a++;
