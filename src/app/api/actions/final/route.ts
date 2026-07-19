@@ -152,6 +152,31 @@ export async function POST(req: Request) {
   }
 
   const conn = getFinalConnection();
+
+  // Real user report (2026-07-19, live): "Signing failed" with no explanation
+  // and no server-side RPC calls at all in this exact case -- the wallet's
+  // own signAndSendTransaction never even reaches us. The most common real
+  // cause is an empty wallet: the pick is 0-lamport, but the network fee
+  // (~5000 lamports, single signature) still has to come from somewhere.
+  // Catch that here with an honest, actionable message instead of letting
+  // the wallet's own generic error stand in for it.
+  const MIN_FEE_LAMPORTS = 5000;
+  try {
+    const balance = await conn.getBalance(account);
+    if (balance < MIN_FEE_LAMPORTS) {
+      return Response.json(
+        {
+          message: `Your wallet needs a small amount of ${FINAL_CLUSTER} SOL to cover the network fee (~0.000005 SOL) — the pick itself is free.`,
+        },
+        { status: 400, headers: ACTIONS_CORS_HEADERS }
+      );
+    }
+  } catch {
+    /* balance check is a courtesy, not a gate -- if the RPC call itself
+       fails, fall through and let the normal tx-build/send path surface
+       whatever the real error is */
+  }
+
   const { blockhash } = await conn.getLatestBlockhash();
   const tx = new Transaction({ feePayer: account, recentBlockhash: blockhash }).add(
     SystemProgram.transfer({ fromPubkey: account, toPubkey: BOARD, lamports: 0 }),
